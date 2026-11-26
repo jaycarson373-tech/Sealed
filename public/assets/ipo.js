@@ -1,0 +1,1 @@
+const menu=document.querySelector('.side'),veil=document.querySelector('.mobileveil');document.querySelector('.menu')?.addEventListener('click',()=>{menu?.classList.toggle('open');veil?.classList.toggle('show')});veil?.addEventListener('click',()=>{menu?.classList.remove('open');veil?.classList.remove('show')});

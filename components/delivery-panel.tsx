@@ -1,0 +1,8 @@
+'use client';
+import {useEffect,useState} from 'react';
+import Icon from './icon';
+export default function DeliveryPanel({offering,disabled,onDeliver}:{offering:string;disabled:boolean;onDeliver:(beneficiary:string)=>void}){
+  const [state,setState]=useState<any>(null),[error,setError]=useState('');
+  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/distribution?offering='+encodeURIComponent(offering),{cache:'no-store',signal:AbortSignal.timeout(12000)});const body=await r.json();if(!r.ok)throw Error();if(!stopped){setState(body);setError('');}}catch{if(!stopped)setError('Delivery records are refreshing.');}};void refresh();const timer=setInterval(refresh,10000);return()=>{stopped=true;clearInterval(timer);};},[offering]);
+  return <section className="delivery-panel" aria-label="Allocation delivery"><div><Icon name="holders" size={17}/><h3>Tokens go to the buying wallets.</h3></div><p>The delivery worker sends each allocation after launch. Buyers do not need to sign. Any wallet can also pay for the next delivery.</p><strong role="status">{error||(!state?'Checking delivery…':!state.available?state.reason:state.remaining?`${state.remaining} allocation${state.remaining===1?'':'s'} awaiting delivery`:'All recorded allocations delivered.')}</strong>{state?.available&&state.next&&<button className="button secondary full" disabled={disabled} onClick={()=>onDeliver(state.next.beneficiary)}>Send next allocation <Icon name="arrow" size={14}/></button>}<small>The sender pays account rent and network fees. A funded delivery service must be running for automatic sends.</small></section>;
+}

@@ -1,0 +1,25 @@
+name: Checks
+on:
+  workflow_dispatch:
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --min-release-age=7
+      - run: npm run check:release
+      - name: Verify installed Chrome for the sandboxed browser test
+        run: google-chrome --version
+      - name: Browser wallet deployment and recovery (isolated VM)
+        run: |
+          npm run dev -- --hostname 127.0.0.1 > /tmp/enigma-wallet-dev.log 2>&1 &
+          node --input-type=module -e 'for(let i=0;i<30;i++){try{const r=await fetch("http://127.0.0.1:3143/lab/deploy");if(r.ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,1000))}process.exit(1)'
+          npm run test:wallet

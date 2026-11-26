@@ -1,0 +1,188 @@
+{
+  "scope": "ORIGINAL_ENIGMA_1_LOCAL_RELEASE_VERIFICATION",
+  "recordedAt": "2026-10-31T18:29:30.118182+00:00",
+  "checkpoint": "5a43124fda9e91a79d8b1ffbbfdab7204885e018",
+  "artifact": {
+    "path": "releases/v1/enigma.so",
+    "bytes": 110760,
+    "sha256": "1a55b7329c62cacdc0454f52410b2c02f9c6eb12dce0e0a8984831c73b3dc729"
+  },
+  "checks": {
+    "applicationTestsPassed": 30,
+    "compiledProgramVmTestsPassed": 5,
+    "nativeRustTestsPassed": 3,
+    "typecheck": "passed",
+    "nextProductionBuild": "passed",
+    "productionDependencyVulnerabilities": 0,
+    "allWholeMinuteDurationsTested": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+    ],
+    "hardMaximumCapBps": 100,
+    "loaderVm": {
+      "transactions": 136,
+      "maximumWireBytes": 1112,
+      "syntheticDebitLamports": "570417240",
+      "restartAdditionalPayments": 0
+    },
+    "workerVm": {
+      "beneficiaries": 2,
+      "transactions": 2,
+      "maximumWireBytes": 650,
+      "syntheticDebitLamports": "3037680",
+      "lostResponseRecovery": "passed"
+    },
+    "productionUi": {
+      "scope": "LOCAL_PRODUCTION_UI_QA",
+      "results": [
+        {
+          "width": 1440,
+          "noOverflow": true,
+          "wholeMinuteInputs": [
+            "1",
+            "17",
+            "60"
+          ],
+          "maxCapBps": 100,
+          "guideCommandsHaveRealNewlines": true,
+          "pageErrors": []
+        },
+        {
+          "width": 390,
+          "noOverflow": true,
+          "wholeMinuteInputs": [
+            "1",
+            "17",
+            "60"
+          ],
+          "maxCapBps": 100,
+          "guideCommandsHaveRealNewlines": true,
+          "pageErrors": []
+        }
+      ],
+      "productionDeployConsole": 404,
+      "productionLocalReleaseApi": 404,
+      "deliveryBeforeDeployment": {
+        "available": false,
+        "reason": "Token delivery becomes available after reviewed program deployment."
+      }
+    },
+    "localDeployUi": {
+      "scope": "LOCAL_DEVELOPMENT_DEPLOY_UI_QA",
+      "results": [
+        {
+          "width": 1440,
+          "localDeployPage": 200,
+          "disconnectedCheckDisabled": true,
+          "noOverflow": true,
+          "pageErrors": []
+        },
+        {
+          "width": 390,
+          "localDeployPage": 200,
+          "disconnectedCheckDisabled": true,
+          "noOverflow": true,
+          "pageErrors": []
+        }
+      ],
+      "transactionsSigned": 0
+    },
+    "localDeployInputsApi": {
+      "status": 200,
+      "mainnetReadOnly": true,
+      "artifactBytes": 110760
+    },
+    "workerContainer": {
+      "build": "passed",
+      "imageId": "sha256:59988225c423d771682c754ac22bc507162749815af5ee456493dd43b5c9f108",
+      "volume": {
+        "uid": 1000,
+        "volumeWritable": true
+      },
+      "readOnlyPlan": {
+        "scope": "READ_ONLY_DELIVERY_PLAN",
+        "releaseStatus": "built-not-deployed",
+        "program": "AicdhDHzPx3tyrMarZ77SaDVrixLvNohB9eYaAGdHJFg",
+        "realFundsSpent": false,
+        "signingKeyRead": false,
+        "maximumWalletCap": "1%",
+        "poolAsset": "SOL",
+        "pending": [],
+        "next": "Deploy and verify the reviewed program. Complete funded acceptance before enabling the delivery service."
+      },
+      "disabledStartRefusesExecution": true
+    }
+  },
+  "mainnetPreflight": "ENIGMA_1_RELEASE_PLAN_2026-10-31.json",
+  "publicTransactionsSigned": 0,
+  "publicTransactionsSent": 0,
+  "realFundsSpent": false,
+  "publicProgramDeployed": false,
+  "fundedPublicAcceptancePassed": false,
+  "publicWritesEnabled": false,
+  "remaining": [
+    "Owner deployment wallet and approved funding envelope",
+    "Finalized public program and lookup-table review",
+    "Separately approved funded launch and beneficiary-delivery acceptance",
+    "Dedicated funded worker payer and daily/per-launch debit caps",
+    "Reviewed public activation"
+  ]
+}
