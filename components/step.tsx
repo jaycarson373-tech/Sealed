@@ -95,6 +95,8 @@ export function WindowView({ id }: { id: string }) {
   const { wallet, pay } = usePay();
   const [d, setD] = useState<any>(null), [err, setErr] = useState(""), [amt, setAmt] = useState("0.5"), [busy, setBusy] = useState(""), [msg, setMsg] = useState("");
   const settling = useRef(false);
+  const [fees, setFees] = useState<any>(null);
+  useEffect(() => { fetch(`/api/step/fees${wallet ? `?wallet=${wallet}` : ""}`, { cache: "no-store" }).then((r) => r.json()).then(setFees).catch(() => {}); }, [wallet, d?.window?.status]);
   async function load() {
     const r = await fetch(`/api/step?id=${id}`, { cache: "no-store" }), j = await r.json();
     if (!r.ok) setErr(j.error); else setD(j);
@@ -146,6 +148,8 @@ export function WindowView({ id }: { id: string }) {
       </>}
       {mine && <p>Your deposits: <b>{solStr(mine)} SOL</b></p>}
       {alloc && <p>Your tokens: <b>{(Number(alloc) / 1e6).toLocaleString()}</b></p>}
+      {w.mint && fees?.coins?.[w.mint] && <p className="muted">Creator fees so far: {solStr(fees.coins[w.mint].earned)} SOL · {solStr(fees.coins[w.mint].contributors)} to contributors · {solStr(fees.coins[w.mint].liquidityAdded)} added to liquidity</p>}
+      {w.result?.accepted?.[wallet || ""] && fees?.you && <p>Your fee earnings: <b>{solStr(fees.you.paid)} SOL paid</b>{BigInt(fees.you.owed) > 0n ? ` · ${solStr(fees.you.owed)} SOL pending` : ""}</p>}
       {msg && <p role="status">{msg}</p>}
     </section>
   </div>;

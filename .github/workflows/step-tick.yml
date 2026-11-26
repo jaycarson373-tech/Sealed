@@ -1,0 +1,14 @@
+name: STEP tick
+# Settles closed launch windows and runs the 50/50 fee bot. The endpoint is public and
+# rate-limited server-side, so no secret is needed here.
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -X POST --max-time 90 "${SITE:-https://step-launch.vercel.app}/api/step/fees" | head -c 2000
+        env:
+          SITE: ${{ vars.STEP_SITE_URL }}

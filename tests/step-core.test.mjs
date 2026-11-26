@@ -55,3 +55,13 @@ test("validates drafts", () => {
   assert.throws(() => validateDraft({ ...ok, symbol: "TOO-LONG!" }));
   assert.throws(() => validateDraft({ ...ok, uri: "https://evil.example/x.json" }));
 });
+
+test("fee split: half to contributors by share, rest to liquidity, nothing lost", async () => {
+  const { splitFee } = await import("../lib/step/core.mjs");
+  const r = splitFee(1_000_001n, new Map([["a", 3n], ["b", 1n], ["c", 0n]]));
+  assert.equal(r.shares.get("a"), 375_000n);
+  assert.equal(r.shares.get("b"), 125_000n);
+  assert.equal(r.shares.has("c"), false);
+  assert.equal(r.liquidity + r.shares.get("a") + r.shares.get("b"), 1_000_001n);
+  assert.equal(splitFee(500n, new Map()).liquidity, 500n);
+});
