@@ -486,8 +486,8 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
         className={"site-header " + (page === "board" ? "terminal-header" : "")}
       >
         <a className="brand" href="/">
-          <img src="/brand/ipo.svg" width="29" height="29" alt="" />
-          IPO
+          <img src="/brand/step.svg" width="29" height="29" alt="" />
+          STEP
           <span className="brand-dot" />
           <small className="brand-category">LAUNCHPAD</small>
         </a>
@@ -533,7 +533,7 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
         )}
         {page === "board" && (
           <>
-            <section className="enigma-product-summary"><div><p className="eyebrow">IPO / POWERED BY ENIGMA</p><h1>A timed pool. A virtual curve. Your allocation.</h1><p>{prelaunch ? prelaunchMessage : "Buy in with SOL for 1–60 minutes. Each wallet is capped at 1% of token supply. After the pooled launch, allocations can be claimed by the buying wallets."}</p></div><a href="/deploy">Deploy Enigma <Icon name="arrow-up" size={14}/></a></section>
+            <section className="enigma-product-summary"><div><p className="eyebrow">STEP / FAIR LAUNCHES ON PUMP.FUN</p><h1>A timed pool. A virtual curve. Your allocation.</h1><p>{prelaunch ? prelaunchMessage : "Buy in with SOL for 1–60 minutes. Each wallet is capped at 1% of token supply. After the pooled launch, allocations can be claimed by the buying wallets."}</p></div><a href="/deploy">Deploy Enigma <Icon name="arrow-up" size={14}/></a></section>
             {!prelaunch && <section className="stats" aria-label="Verified protocol activity">
               <div>
                 <span>
@@ -576,7 +576,7 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
               <div className="board-toolbar">
                 <div className="scope-title">
                   <div className="board-title">
-                    <h2 id="launchpad-title">IPO Pools</h2>
+                    <h2 id="launchpad-title">STEP launches</h2>
                     <span className="count">
                       {feed ? filtered.length : "…"}
                     </span>
@@ -1477,8 +1477,8 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
       </main>
       <footer>
         <a className="brand" href="/">
-          <img src="/brand/ipo.svg" width="21" height="21" alt="" />
-          IPO
+          <img src="/brand/step.svg" width="21" height="21" alt="" />
+          STEP
         </a>
         <span>A public window. A shared opening.</span>
         <div>

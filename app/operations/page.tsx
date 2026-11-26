@@ -9,8 +9,8 @@ export default function Operations() {
     <>
       <header className="site-header">
         <a className="brand" href="/">
-          <img src="/brand/enigma.svg" width="29" height="29" alt="" />
-          enigma
+          <img src="/brand/step.svg" width="29" height="29" alt="" />
+          STEP
         </a>
         <nav>
           <a href="/">Explore</a>

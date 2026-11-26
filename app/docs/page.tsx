@@ -18,8 +18,8 @@ export default function Docs() {
     <>
       <header className="site-header">
         <a className="brand" href="/">
-          <img src="/brand/enigma.svg" width="29" height="29" alt="" />
-          enigma
+          <img src="/brand/step.svg" width="29" height="29" alt="" />
+          STEP
         </a>
         <nav>
           <Link href="/">Explore</Link>
@@ -265,8 +265,8 @@ returned change = floor(unspent change × position weight / total weight)`}</pre
       </div>
       <footer>
         <a className="brand" href="/">
-          <img src="/brand/enigma.svg" width="21" height="21" alt="" />
-          enigma
+          <img src="/brand/step.svg" width="21" height="21" alt="" />
+          STEP
         </a>
         <span>A public window. A shared opening.</span>
         <div>
