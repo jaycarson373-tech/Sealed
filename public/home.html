@@ -4,7 +4,7 @@
 <link rel="icon" href="/brand/step.svg"/><link rel="apple-touch-icon" href="/brand/step.svg"/><link rel="stylesheet" href="/assets/ipo.css"/>
 <style>
 .hero-art{background:radial-gradient(closest-side,#ffb02033,transparent 70%),url(/brand/step.svg) center/62% no-repeat;filter:drop-shadow(0 30px 60px #ff7a1855)}
-.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .split .panel b{display:block;font-size:38px;letter-spacing:-1.5px;line-height:1;margin-bottom:8px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .note{border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--soft);font-size:13.5px;margin-top:18px}
 @media(max-width:760px){.split{grid-template-columns:1fr}}
@@ -12,18 +12,18 @@
 <aside class="side"><a class="brand" href="/"><img src="/brand/step.svg" alt=""/> STEP</a>
 <div class="side-label">Navigation</div>
 <a class="nav-link active" href="/"><span aria-hidden="true">⌂</span> Home</a>
-<a class="nav-link" href="/terminal"><span aria-hidden="true">↗</span> Live launches</a>
+<a class="nav-link" href="/windows"><span aria-hidden="true">↗</span> Live launches</a>
 <a class="nav-link" href="/docs"><span aria-hidden="true">▣</span> How it works</a>
 <div class="side-label">Tools</div>
-<a class="nav-link" href="/terminal?create=1"><span aria-hidden="true">+</span> Launch a coin</a>
+<a class="nav-link" href="/launch"><span aria-hidden="true">+</span> Launch a coin</a>
 <div class="side-foot"><span>Fair launches on pump.fun</span></div></aside>
-<div class="main"><div class="mobilebar"><button class="menu" aria-label="Open menu">☰</button><strong>STEP</strong><a class="btn primary" href="/terminal?create=1">Launch</a></div>
-<header class="top"><span class="crumb">STEP / Home</span><div class="top-right"><a class="btn primary" href="/terminal?create=1">Launch a coin</a><span class="connected">Built on pump.fun</span></div></header>
+<div class="main"><div class="mobilebar"><button class="menu" aria-label="Open menu">☰</button><strong>STEP</strong><a class="btn primary" href="/launch">Launch</a></div>
+<header class="top"><span class="crumb">STEP / Home</span><div class="top-right"><a class="btn primary" href="/launch">Launch a coin</a><span class="connected">Built on pump.fun</span></div></header>
 <main class="content">
 <section class="hero"><div class="hero-copy"><div class="eyebrow">STEP · FAIR LAUNCHES</div>
 <h1>Everyone gets in<br/><span>at the same time.</span></h1>
 <p>Deposit SOL during a timed window. When it closes, STEP creates the coin on pump.fun and buys it for everyone in one transaction. No snipers. No bundles. Max 1% per wallet.</p>
-<div class="hero-actions"><a class="btn primary" href="/terminal?create=1">Launch a coin →</a><a class="btn outline" href="/terminal">See live windows ↗</a></div>
+<div class="hero-actions"><a class="btn primary" href="/launch">Launch a coin →</a><a class="btn outline" href="/windows">See live windows ↗</a></div>
 <div class="statline"><span><i class="dot"></i> pump.fun</span><span>One pooled buy</span><span>1% wallet cap</span></div></div>
 <div class="hero-art" aria-hidden="true"></div></section>
 
@@ -34,17 +34,16 @@
 <div class="step"><span class="num">03</span><h3>One pooled buy</h3><p>At close, the coin is created on pump.fun and bought for everyone in a single transaction. Tokens are delivered to each depositor, with unused SOL returned.</p></div>
 </div></section>
 
-<section class="section"><div class="section-head"><div><div class="kicker">AFTER LAUNCH</div><h2 class="headline">Fees go <em>back in.</em></h2></div><p class="sub">STEP is the dev of every coin it launches, so pump.fun pays each coin's creator fees to STEP. Every claim is split:</p></div>
+<section class="section"><div class="section-head"><div><div class="kicker">AFTER LAUNCH</div><h2 class="headline">Fees go <em>back in.</em></h2></div><p class="sub">STEP is the dev of every coin it launches, so pump.fun pays each coin's creator fees to STEP. Every claim is split 50/50:</p></div>
 <div class="split">
-<article class="panel"><b>40%</b><h3>Contributors</h3><p>Paid in SOL to the wallets that deposited in the window, by share.</p></article>
-<article class="panel"><b>40%</b><h3>Liquidity</h3><p>Once the coin bonds, added to its pool and locked, so its liquidity compounds.</p></article>
-<article class="panel"><b>20%</b><h3>Platform</h3><p>Keeps STEP running.</p></article>
+<article class="panel"><b>50%</b><h3>Contributors</h3><p>Paid in SOL to the wallets that deposited in the window, by share.</p></article>
+<article class="panel"><b>50%</b><h3>Liquidity</h3><p>Once the coin bonds, added to its pool and locked, so its liquidity compounds.</p></article>
 </div>
 <p class="note">Deposits are final for the length of the window and tokens are allocated along pump.fun's curve, so earlier deposits in a window receive slightly more tokens per SOL. Memecoins are risky; nothing here is a promise of return.</p>
 </section>
 
-<section class="section"><div class="section-head"><div><div class="kicker">LIVE</div><h2 class="headline">Open <em>windows</em></h2></div><a class="btn outline" href="/terminal">Explore →</a></div>
-<div class="panel empty"><div><a class="btn primary" href="/terminal">View windows</a><h3>Live and upcoming launches</h3><p>See open windows, your deposits and delivery status in the terminal.</p></div></div></section>
+<section class="section"><div class="section-head"><div><div class="kicker">LIVE</div><h2 class="headline">Open <em>windows</em></h2></div><a class="btn outline" href="/windows">Explore →</a></div>
+<div class="panel empty"><div><a class="btn primary" href="/windows">View windows</a><h3>Live and upcoming launches</h3><p>See open windows, your deposits and delivery status in the terminal.</p></div></div></section>
 </main>
-<footer class="foot"><span>© STEP</span><div class="footer-links"><a href="/terminal">Terminal</a><a href="/docs">How it works</a></div></footer></div></div>
+<footer class="foot"><span>© STEP</span><div class="footer-links"><a href="/windows">Terminal</a><a href="/docs">How it works</a></div></footer></div></div>
 <script src="/assets/ipo.js" defer></script></body></html>

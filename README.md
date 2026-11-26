@@ -7,8 +7,8 @@ snipers and no bundles. Tokens are delivered to each depositor with unused SOL
 returned.
 
 STEP is the pump.fun creator of every coin it launches. Creator fees are split
-**40% to contributors** (by share), **40% to compounding liquidity** after the
-coin bonds, and **20% to the platform**.
+**50% to contributors** (by share) and **50% to compounding liquidity** after the
+coin bonds.
 
 Built on the Enigma v1 program (`programs/enigma`, compiled artifact in
 `releases/v1/enigma.so`). See `programs/enigma/README.md` for the instruction
@@ -21,7 +21,7 @@ set and `docs/DEPLOY_ENIGMA_1.md` for deployment.
   closed on 2026-11-05 and can no longer execute. The same reviewed artifact can
   be deployed to a fresh program address from the owner's wallet (`/deploy`),
   then `lib/enigma-deployment.mjs` is updated to the new identity.
-- Next: operator-filed launches (STEP as creator) and the 40/40/20 fee worker.
+- Next: operator-filed launches (STEP as creator) and the 50/50 fee worker.
 
 ## Run
 
