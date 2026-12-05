@@ -27,7 +27,7 @@ async function read(method, params = []) {
   if (body.error) throw Error("Read-only RPC quote failed");
   return body.result;
 }
-const code = readFileSync(new URL("../releases/v1/enigma.so", import.meta.url));
+const code = readFileSync(new URL("../releases/v2/enigma.so", import.meta.url));
 const hash = createHash("sha256").update(code).digest("hex");
 if (hash !== deployment.codeHash)
   throw Error("Artifact does not match the reviewed manifest");

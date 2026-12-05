@@ -23,7 +23,7 @@ const wallet = Keypair.generate().publicKey.toBase58(),
 const bytes = (tx) =>
   new Uint8Array(Buffer.from(getBase64EncodedWireTransaction(tx), "base64"));
 const code = new Uint8Array(
-  readFileSync(new URL("../releases/v1/enigma.so", import.meta.url)),
+  readFileSync(new URL("../releases/v2/enigma.so", import.meta.url)),
 );
 const rent = { buffer: "563620920", program: "833120" };
 test("release wire requires the exact reviewed wallet, programs, instructions and zero-priority-fee message", async () => {

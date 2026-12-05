@@ -45,6 +45,7 @@ pub const IX_FILE: [u8; 8] = [18, 110, 74, 240, 115, 244, 183, 209];
 pub const IX_COMMIT: [u8; 8] = [223, 140, 142, 165, 229, 208, 156, 74];
 pub const IX_LAUNCH: [u8; 8] = [153, 241, 93, 225, 22, 69, 74, 61];
 pub const IX_CLAIM: [u8; 8] = [62, 198, 214, 193, 213, 159, 108, 210];
+pub const IX_REFUND: [u8; 8] = [2, 96, 183, 251, 63, 208, 46, 46];
 pub const DISC_CONFIG: [u8; 8] = [155, 12, 170, 224, 30, 250, 204, 130];
 pub const DISC_OFFERING: [u8; 8] = [128, 234, 9, 226, 125, 227, 146, 39];
 pub const DISC_POSITION: [u8; 8] = [170, 188, 143, 228, 122, 64, 247, 208];

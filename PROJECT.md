@@ -26,10 +26,13 @@ funded service. The website never accepts a wallet private key. The owner-select
 worker’s secure settings, with explicit spend limits and a remaining balance floor. Caps apply to wallets, not unique humans. Dust stays in the vault.
 There is no withdrawal/sweep instruction; an upgrade authority remains a trust
 boundary and must be chosen/published at deployment. Pump dependencies can change
-or fail; this can strand deposits. Do not claim guaranteed fairness or returns.
+or fail; if a window has not launched 24 hours after close, the permissionless
+refund instruction returns every deposit. Do not claim guaranteed fairness or returns.
 
-Current release manifest: lib/enigma-deployment.mjs, built-not-deployed. Public
-writes remain false. Compiled artifact: releases/v1/enigma.so. Source and local
+Current release manifest: lib/enigma-deployment.mjs reads the program ID and lookup
+table from NEXT_PUBLIC_ENIGMA_PROGRAM_ID / NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE (printed by
+npm run program:deploy); unset means built-not-deployed. Public writes need
+ENIGMA_WRITES_ENABLED=true. Compiled artifact: releases/v2/enigma.so. Source and local
 VM acceptance tests are committed. A program flag alone cannot activate an
 undeployed/unreviewed contract. No mainnet spending is authorized by these notes.
 

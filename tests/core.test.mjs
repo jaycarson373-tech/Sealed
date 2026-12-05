@@ -4,9 +4,7 @@ import {
   durationSeconds,
   WINDOW_PRESETS,
   PROGRAM,
-  PROGRAM_DATA,
   CODE_HASH,
-  DEPLOYMENT_SLOT,
   SYSTEM,
 } from "../lib/constants.mjs";
 import {
@@ -30,10 +28,13 @@ import {
   failClosed,
   MAINNET_GENESIS,
   LOADER,
+  programDataAddress,
 } from "../lib/deployment.mjs";
+const PROGRAM_DATA = await programDataAddress();
 import { verifyLaunchReceipt } from "../lib/receipt.mjs";
 import { getBase58Decoder, getBase58Encoder } from "@solana/kit";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 const cfg = {
   minDuration: 30,
   maxDuration: 2592000,
@@ -133,7 +134,7 @@ test("closed programs, wrong owners and stale evidence cannot authorize writes",
     data: [p.toString("base64"), "base64"],
   };
   assert.throws(
-    () => verifyDeployment(MAINNET_GENESIS, account, null),
+    () => verifyDeployment(MAINNET_GENESIS, account, null, PROGRAM_DATA),
     /unavailable/,
   );
   assert.throws(
@@ -143,6 +144,23 @@ test("closed programs, wrong owners and stale evidence cannot authorize writes",
   assert.throws(() =>
     verifyDeployment(MAINNET_GENESIS, { ...account, owner: SYSTEM }, null),
   );
+  // The live code must be exactly this release's artifact, followed only by zero padding.
+  const code = readFileSync(new URL("../releases/v2/enigma.so", import.meta.url));
+  const header = Buffer.alloc(45);
+  header.writeUInt32LE(3);
+  header.writeBigUInt64LE(123n, 4);
+  header[12] = 1;
+  Buffer.from(getBase58Encoder().encode(SYSTEM)).copy(header, 13);
+  const data = (bytes) => ({ owner: LOADER, executable: false, data: [bytes.toString("base64"), "base64"] });
+  const ok = verifyDeployment(MAINNET_GENESIS, account, data(Buffer.concat([header, code, Buffer.alloc(10240)])), PROGRAM_DATA);
+  assert.equal(ok.codeHash, CODE_HASH);
+  assert.equal(ok.deploymentSlot, "123");
+  assert.equal(ok.upgradeAuthority, SYSTEM);
+  const tampered = Buffer.from(code);
+  tampered[100] ^= 1;
+  assert.throws(() => verifyDeployment(MAINNET_GENESIS, account, data(Buffer.concat([header, tampered])), PROGRAM_DATA), /not the reviewed build/);
+  assert.throws(() => verifyDeployment(MAINNET_GENESIS, account, data(Buffer.concat([header, code, Buffer.from([1])])), PROGRAM_DATA), /not the reviewed build/);
+  assert.throws(() => verifyDeployment(MAINNET_GENESIS, account, data(Buffer.concat([header, code])), SYSTEM), /identity changed/);
   const s = failClosed({
     verified: true,
     writesEnabled: true,
@@ -237,22 +255,20 @@ test("independent deployment remains disabled before public activation and artif
   const { readiness, feed } = await import("../lib/server.mjs");
   const { deployment } = await import("../lib/enigma-deployment.mjs");
   const { readFileSync } = await import("node:fs");
-  if (deployment.status === "deployed-reviewed") {
-    assert.ok(BigInt(deployment.slot) > 0n);
+  if (deployment.status === "deployed") {
     assert.ok(deployment.lookupTable);
-    assert.ok(deployment.upgradeAuthority);
   } else {
     assert.equal(deployment.status, "built-not-deployed");
   }
   assert.equal(
     createHash("sha256")
       .update(
-        readFileSync(new URL("../releases/v1/enigma.so", import.meta.url)),
+        readFileSync(new URL("../releases/v2/enigma.so", import.meta.url)),
       )
       .digest("hex"),
     deployment.codeHash,
   );
-  if (deployment.status === "deployed-reviewed") return;
+  if (deployment.status === "deployed") return;
   const state = await readiness();
   assert.equal(state.writesEnabled, false);
   assert.equal(state.verified, false);
@@ -290,4 +306,18 @@ test("SPL layouts resolve the bounded pure-JS converter, not the vulnerable nati
   const bytes = Buffer.alloc(8);
   u64().encode(123456789n, bytes, 0);
   assert.equal(u64().decode(bytes, 0), 123456789n);
+});
+
+test("the deployed identity comes from the two public env values; nothing is hand-edited", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const probe = `const m = await import(${JSON.stringify(new URL("../lib/enigma-deployment.mjs", import.meta.url).href)}); console.log(JSON.stringify(m.deployment));`;
+  const run = (env) => JSON.parse(spawnSync(process.execPath, ["--input-type=module", "-e", probe], { env: { PATH: process.env.PATH, ...env }, encoding: "utf8" }).stdout);
+  const unset = run({});
+  assert.equal(unset.status, "built-not-deployed");
+  const half = run({ NEXT_PUBLIC_ENIGMA_PROGRAM_ID: "f6gBm84kzcPcXhYH1NUX5MZeQdjQgyPMy7n72gkakqk" });
+  assert.equal(half.status, "built-not-deployed", "a program without its lookup table stays closed");
+  const set = run({ NEXT_PUBLIC_ENIGMA_PROGRAM_ID: " f6gBm84kzcPcXhYH1NUX5MZeQdjQgyPMy7n72gkakqk ", NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE: "7SHmAo5j7ppEtzYRYxHZP1cEJwtQWMyhtyUPpGBsW16t" });
+  assert.equal(set.status, "deployed");
+  assert.equal(set.program, "f6gBm84kzcPcXhYH1NUX5MZeQdjQgyPMy7n72gkakqk");
+  assert.equal(run({ NEXT_PUBLIC_ENIGMA_PROGRAM_ID: "not a key", NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE: "x" }).status, "built-not-deployed");
 });

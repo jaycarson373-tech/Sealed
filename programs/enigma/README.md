@@ -24,18 +24,23 @@ It is not an audit or a claim of original-source recovery.
 - `claim`: permissionless fee payer, fixed original backer beneficiary. Pays
   floor(received × weight / totalWeight) and proportional unused SOL. Closes the
   position and returns its rent to that backer. A second claim cannot succeed.
+- `refund`: permissionless fee payer, at least 24 hours after an unlaunched close.
+  The first call moves the offering to refunding (no further deposits or launch)
+  and returns the creation budget to the creator. With a backer and its position,
+  it returns that backer's full deposit and closes the position, rent to the
+  backer. A position is refunded once.
 
 No Enigma protocol fee, operator withdrawal, privileged claim redirect or sweep.
 Donations are not counted as deposits. Base-token and SOL rounding remainders
-remain in the vault and are not reported as delivered. Deposits and creation
-budgets cannot be cancelled; if Pump becomes incompatible, funds can be stranded.
+remain in the vault and are not reported as delivered. Deposits cannot be
+withdrawn while a window is open; if the launch cannot complete, `refund` returns them.
 An upgrade authority could replace this code. Secure authority control, public
 acceptance and independent review remain necessary deployment decisions.
 
 ## Build and test
 
 ```sh
-NO_DNA=1 cargo-build-sbf --manifest-path programs/enigma/Cargo.toml -- --locked --jobs 2
+npm run program:build   # pinned platform-tools; byte-for-byte check of releases/v2/enigma.so
 NO_DNA=1 cargo test --manifest-path programs/enigma/Cargo.toml --features no-entrypoint --lib --locked
 npm run test:independent
 npm test
@@ -50,10 +55,11 @@ fixture is published as activity. `tests/fork/protocol.test.mjs` is a separate
 archived Sequence reference test, not the independent program's acceptance test.
 
 Run `npm run release:plan` for a current read-only mainnet rent quote. It never
-signs, sends or activates anything. Candidate identity and code hash are public in
-`lib/enigma-deployment.mjs`. Deploy with max-len equal to artifact length so the
-reviewed onchain code hash includes exactly those bytes. A deployment at another
-address requires updating the public manifest and rerunning verification.
+signs, sends or activates anything. The code hash is public in
+`lib/enigma-deployment.mjs`; the program ID and lookup table come from
+`NEXT_PUBLIC_ENIGMA_PROGRAM_ID` and `NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE`, printed by
+`npm run program:deploy`. Readiness accepts the deployed ProgramData only if it is
+exactly the artifact followed by zero padding.
 
 The current app fixes its selected cap at 1%; the program rejects any cap above
 100 basis points. `tests/fork/distribution.test.mjs` executes the delivery

@@ -432,3 +432,36 @@ authority) and lookup table `7SHmAo5j7ppEtzYRYxHZP1cEJwtQWMyhtyUPpGBsW16t`
 Full upload receipts stay in the ignored `artifacts/mainnet-release/release-journal.json`.
 `executionAccepted` stays false: no funded launch-and-delivery acceptance has run,
 so public deposits remain closed.
+
+## December 5 — launch-ready branch
+
+Mainnet read on 2026-12-05: `9BGu…F9HN` is still marked executable but its
+ProgramData is closed, so it is retired. Offering 0 (`7yCFkF…`, 0.01 SOL, one
+backer) stays open with about 0.0306 SOL in its vault and no instruction that can
+release it. Pump and Pump Fee were upgraded since the November pins; the fixtures
+and `fixtures/upstream/pins.json` are refreshed and the VM tests pass on the
+current code.
+
+- Program v2 (`releases/v2/enigma.so`, `4eceef63…906c`, 114,976 bytes): adds
+  `refund`. 24 hours after an unlaunched close, any payer can move the offering
+  to refunding, return the creation budget to the creator and return each
+  backer's deposit and position rent to that backer. Refunding blocks launch and
+  deposits. Reproducible with `npm run program:build`.
+- STEP windows now run on the program. Previously deposits went to the operator
+  hot wallet with the window and cap checked only by the server. Each window is
+  now an operator-filed offering; deposits go to its vault, the wallet signs
+  first and the server co-signs only the exact reviewed instructions.
+  Settlement (launch, two-per-transaction delivery, refunds) follows chain state,
+  journals before broadcast and checks confirmation errors. Operator transactions
+  carry a compute-unit price (`STEP_PRIORITY_MICROLAMPORTS`, default 100,000).
+- Identity from env: `lib/enigma-deployment.mjs` reads
+  `NEXT_PUBLIC_ENIGMA_PROGRAM_ID` and `NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE`;
+  ProgramData and PDAs are derived, and readiness compares deployed bytes with
+  the artifact. `executionAccepted` is replaced by `ENIGMA_WRITES_ENABLED`.
+- `npm run program:deploy` deploys or upgrades (extend, then upgrade) from a
+  local keypair, with a dry run by default, a resumable journal and priority fees.
+- `/api/health` lists missing settings, operator balance, program verification
+  and the live switch. The Railway worker runs a 30-second STEP ticker.
+- Tests: refund lifecycle, empty-window budget return, launched windows cannot
+  refund, the cap across stacked deposits in one transaction, v1 to v2 upgrade
+  at the same address, and the co-sign review.

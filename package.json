@@ -12,7 +12,7 @@
     "start": "next start --port 3143",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:fork": "node --test --test-concurrency=1 tests/fork/independent.test.mjs tests/fork/distribution.test.mjs tests/fork/release.test.mjs",
+    "test:fork": "node --test --test-concurrency=1 tests/fork/independent.test.mjs tests/fork/refund.test.mjs tests/fork/distribution.test.mjs tests/fork/release.test.mjs",
     "test:independent": "node --test tests/fork/independent.test.mjs",
     "check:release": "npm test && npm run test:fork && npm run typecheck && npm run build && npm audit --omit=dev",
     "release:plan": "node --env-file-if-exists=.env.local scripts/release-plan.mjs",
@@ -22,7 +22,10 @@
     "release:preflight": "node --env-file-if-exists=.env.local scripts/release-preflight.mjs",
     "airdrop:plan": "node scripts/airdrop-worker.mjs",
     "airdrop:worker": "node scripts/start-airdrop.mjs",
-    "test:legacy": "node --test tests/fork/protocol.test.mjs"
+    "test:legacy": "node --test tests/fork/protocol.test.mjs",
+    "program:deploy": "node --env-file-if-exists=.env.local scripts/program-deploy.mjs",
+    "program:build": "scripts/build-program.sh",
+    "upstream:refresh": "node scripts/refresh-upstream.mjs"
   },
   "dependencies": {
     "@pump-fun/pump-sdk": "4.2.0",

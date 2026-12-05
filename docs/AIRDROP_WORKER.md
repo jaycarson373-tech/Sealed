@@ -1,5 +1,17 @@
 # Enigma’s post-launch delivery worker
 
+## STEP ticker (default)
+
+The container runs `scripts/worker.mjs`. With `STEP_SITE_URL` and `CRON_SECRET`
+set, it POSTs `/api/step/fees` with the secret every `STEP_TICK_SECONDS` (default
+30). Each call launches closed STEP windows, delivers their tokens, returns refunds
+for windows that did not launch, and runs the fee bot. Settlement state lives on
+chain, so overlapping or repeated ticks cannot launch, deliver or refund twice.
+With `ENIGMA_AIRDROP_ENABLED=true` it also runs the delivery worker described
+below. With neither set it idles. Names: `deploy/worker.env.example`.
+
+## Sealed delivery (optional)
+
 This service sends purchased allocations to the original buying wallets. It does
 not create tokens, trade, sign for buyers or use buying SOL to pay its gas.
 A finalizer must already have completed the atomic Pump.fun launch. No manual
@@ -110,11 +122,11 @@ that test fails. The floor applies to worker decisions; another signer using the
 same wallet can independently spend funds, including after the final RPC check.
 There are no default daily or per-launch spending authorizations.
 
-The reviewed manifest must contain the actual deployed code/authority/slot/LUT,
-`executionAccepted: true` after funded acceptance, and the worker must observe
-verified, fresh chain state. Only then enable both `ENIGMA_WRITES_ENABLED=true`
-and `ENIGMA_AIRDROP_ENABLED=true` on this worker. These flags cannot make an
-undeployed or unaccepted descriptor executable. No such activation was performed
+The worker reads the program and lookup table from `NEXT_PUBLIC_ENIGMA_PROGRAM_ID`
+and `NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE` and verifies the deployed bytes against the
+artifact before it signs anything. Delivery runs only with both
+`ENIGMA_WRITES_ENABLED=true` and `ENIGMA_AIRDROP_ENABLED=true` on this worker.
+These flags cannot make an undeployed or unverified program executable. No such activation was performed
 by the implementation/testing work.
 
 ## What it checks

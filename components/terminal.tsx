@@ -1393,7 +1393,7 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
                         <small>{o.name}</small>
                       </span>
                       <span>
-                        {o.status === "open" ? "Window open" : "Launched"}
+                        {o.status === "open" ? "Window open" : o.status === "refunding" ? "Refunding" : "Launched"}
                       </span>
                       <Icon name="arrow" size={15} />
                     </button>
@@ -1874,7 +1874,7 @@ export default function Terminal({ visualFeed, xUrl, prelaunch = false, prelaunc
               </div>
             </dl>
             {["create", "deposit"].includes(review.plan.action) && (
-              <p>Deposits are final. If the pooled launch cannot complete, this release has no refund instruction. Wallet caps apply per address.</p>
+              <p>Deposits cannot be withdrawn while the window is open. If the pooled launch has not completed 24 hours after the close, each deposit can be refunded in full to the wallet that made it. Wallet caps apply per address.</p>
             )}
             <p>
               The wallet transaction also includes any account rent shown by

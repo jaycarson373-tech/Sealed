@@ -1,5 +1,9 @@
 # Enigma: funded release and acceptance review
 
+> Superseded on 2026-12-05 for deployment: use [OWNER_DEPLOYMENT.md](OWNER_DEPLOYMENT.md)
+> (`npm run program:deploy`, artifact `releases/v2/enigma.so`, identity from env,
+> `ENIGMA_WRITES_ENABLED` as the live switch). Kept as history.
+
 No public transaction is authorized by this document. Do not request a private key.
 
 ## Current October 31 release

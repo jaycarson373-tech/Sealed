@@ -30,7 +30,7 @@ function usePay() {
     if (!connected?.signer || !wallet) throw Error("Connect a wallet first.");
     const p = await api({ ...prepare, wallet });
     const wire = await sign(connected.signer, p.wire);
-    return api({ ...send, wallet, wire });
+    return api({ ...send, wallet, wire, nextId: p.nextId });
   } };
 }
 
@@ -76,14 +76,14 @@ export function LaunchForm() {
     <div className="row"><label>X link<input placeholder="https://x.com/…" value={f.twitter} onChange={(e) => { setUri(""); set("twitter")(e); }} /></label>
       <label>Website<input placeholder="https://…" value={f.website} onChange={(e) => { setUri(""); set("website")(e); }} /></label></div>
     <div className="row"><label>Window<select value={f.minutes} onChange={set("minutes")}>{[5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}</select></label>
-      <label>Wallet cap<select value={f.capBps} onChange={set("capBps")}>{[100, 200, 300].map((b) => <option key={b} value={b}>{b / 100}% of supply</option>)}</select></label></div>
-    <p className="muted">The window opens as soon as the 0.03 SOL fee confirms. When it closes, STEP creates the coin on pump.fun and buys it for every depositor in one transaction. If less than 1 SOL is deposited, everyone is refunded.</p>
+      <label>Wallet cap<select value={f.capBps} onChange={set("capBps")}>{[50, 100].map((b) => <option key={b} value={b}>{b / 100}% of supply</option>)}</select></label></div>
+    <p className="muted">The window opens as soon as the 0.03 SOL fee confirms. Deposits are held by the launch program, not by STEP. When the window closes, the coin is created on pump.fun and bought for every depositor in one transaction. If it can't launch within 24 hours of the close, every deposit can be refunded in full.</p>
     <button className="btn primary" disabled={!!busy}>{busy || (wallet ? "Open window · 0.03 SOL" : "Connect a wallet to launch")}</button>
     {err && <p className="err" role="alert">{err}</p>}
   </form>;
 }
 
-const LABEL: Record<string, string> = { open: "Open", launching: "Launching on pump.fun", allocating: "Allocating", delivering: "Delivering tokens", refunding: "Returning SOL", done: "Done" };
+const LABEL: Record<string, string> = { open: "Open", empty: "No deposits", launching: "Launching on pump.fun", delivering: "Delivering tokens", refunding: "Returning SOL", done: "Done" };
 function useCountdown(to: number) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -98,12 +98,12 @@ export function WindowView({ id }: { id: string }) {
   const [fees, setFees] = useState<any>(null);
   useEffect(() => { fetch(`/api/step/fees${wallet ? `?wallet=${wallet}` : ""}`, { cache: "no-store" }).then((r) => r.json()).then(setFees).catch(() => {}); }, [wallet, d?.window?.status]);
   async function load() {
-    const r = await fetch(`/api/step?id=${id}`, { cache: "no-store" }), j = await r.json();
+    const r = await fetch(`/api/step?id=${id}${wallet ? `&wallet=${wallet}` : ""}`, { cache: "no-store" }), j = await r.json();
     if (!r.ok) setErr(j.error); else setD(j);
     return j;
   }
-  useEffect(() => { void load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [id]);
-  const w = d?.window, cd = useCountdown(w?.closesAt || 0);
+  useEffect(() => { void load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [id, wallet]);
+  const w = d?.window, cd = useCountdown(w?.live?.closesAt || w?.closesAt || 0);
   useEffect(() => { // after close, keep nudging settlement until done
     if (!w || w.status === "done" || cd.left > 0 || settling.current) return;
     settling.current = true;
@@ -111,9 +111,11 @@ export function WindowView({ id }: { id: string }) {
   }, [w?.status, cd.left, d]);
   if (err) return <p className="err">{err}</p>;
   if (!w) return <p className="muted">Loading…</p>;
-  const open = w.status === "open" && cd.left > 0;
-  const mine = wallet && w.live?.byWallet?.[wallet];
-  const alloc = wallet && w.allocations?.[wallet];
+  const stage = w.status === "done" ? "done" : w.live?.phase || w.status;
+  const open = stage === "open" && cd.left > 0;
+  const mine = wallet && w.you && BigInt(w.you.deposited) > 0n ? w.you.deposited : null;
+  const room = w.you?.room;
+  const mint = w.mint || w.live?.mint;
   async function deposit() {
     setMsg(""); setErr("");
     try {
@@ -128,12 +130,12 @@ export function WindowView({ id }: { id: string }) {
       <Meta uri={w.uri} />
       <h2>{w.name} <span className="muted">${w.symbol}</span></h2>
       <div className="stats">
-        <div><b>{open ? cd.text : LABEL[w.status] || (w.status === "open" ? "Closing" : w.status)}</b><span>{open ? "left in window" : "status"}</span></div>
-        <div><b>{solStr(w.live?.raised ?? Object.values(w.result?.deposited || {}).reduce((a: number, b: any) => a + Number(b), 0))} SOL</b><span>deposited</span></div>
-        <div><b>{w.live?.wallets ?? Object.keys(w.result?.deposited || {}).length}</b><span>wallets</span></div>
+        <div><b>{open ? cd.text : LABEL[stage] || "Closing"}</b><span>{open ? "left in window" : "status"}</span></div>
+        <div><b>{solStr(w.result?.raised ?? w.live?.raised ?? 0)} SOL</b><span>deposited</span></div>
+        <div><b>{w.result?.wallets ?? w.live?.wallets ?? 0}</b><span>wallets</span></div>
         <div><b>{w.capBps / 100}%</b><span>wallet cap</span></div>
       </div>
-      {w.mint && <p>Coin: <a href={`https://pump.fun/coin/${w.mint}`} target="_blank" rel="noreferrer">{w.mint}</a></p>}
+      {mint && <p>Coin: <a href={`https://pump.fun/coin/${mint}`} target="_blank" rel="noreferrer">{mint}</a></p>}
     </section>
     <section className="step-card">
       {open ? <>
@@ -141,14 +143,13 @@ export function WindowView({ id }: { id: string }) {
         <div className="row"><input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} /><span className="unit">SOL</span></div>
         <button className="btn primary" disabled={!!busy || !wallet} onClick={deposit}>{busy || (wallet ? "Deposit" : "Connect a wallet")}</button>
         {!wallet && <WalletButton />}
-        <p className="muted">Min {solStr(d.info.minDeposit)} SOL. Everyone buys at the same price at close. SOL over your cap is returned. {solStr(d.info.deliveryFee)} SOL per wallet covers your token account and delivery.</p>
+        <p className="muted">Min {solStr(d.info.minDeposit)} SOL.{room !== undefined ? ` Your wallet can add up to ${solStr(room)} SOL before its cap.` : ""} Deposits fill the curve in order, so earlier SOL buys more tokens; nobody can buy before the close. {solStr(d.info.deliveryFee)} SOL per wallet covers your token account and delivery.</p>
       </> : <>
-        <h3>{LABEL[w.status] || "Window closed"}</h3>
-        <p className="muted">{w.status === "done" ? (w.result?.status === "refund" ? "The minimum raise was not met. All SOL was returned." : "Tokens delivered and unused SOL returned.") : "Settling: pooled buy, then token delivery, then refunds. This page updates by itself."}</p>
+        <h3>{LABEL[stage] || "Window closed"}</h3>
+        <p className="muted">{stage === "done" ? (Object.keys(w.refunded || {}).length ? "The coin did not launch. Every deposit was returned." : mint ? "Tokens delivered and unused SOL returned." : "No SOL was deposited in this window.") : stage === "refunding" ? "The coin did not launch, so deposits are being returned in full." : stage === "empty" ? "No SOL was deposited in this window." : "Settling: one pooled buy on pump.fun, then token delivery. This page updates by itself."}</p>
       </>}
       {mine && <p>Your deposits: <b>{solStr(mine)} SOL</b></p>}
-      {alloc && <p>Your tokens: <b>{(Number(alloc) / 1e6).toLocaleString()}</b></p>}
-      {w.mint && fees?.coins?.[w.mint] && <p className="muted">Creator fees so far: {solStr(fees.coins[w.mint].earned)} SOL · {solStr(fees.coins[w.mint].contributors)} to contributors · {solStr(fees.coins[w.mint].liquidityAdded)} added to liquidity</p>}
+      {mint && fees?.coins?.[mint] && <p className="muted">Creator fees so far: {solStr(fees.coins[mint].earned)} SOL · {solStr(fees.coins[mint].contributors)} to contributors · {solStr(fees.coins[mint].liquidityAdded)} added to liquidity</p>}
       {w.result?.accepted?.[wallet || ""] && fees?.you && <p>Your fee earnings: <b>{solStr(fees.you.paid)} SOL paid</b>{BigInt(fees.you.owed) > 0n ? ` · ${solStr(fees.you.owed)} SOL pending` : ""}</p>}
       {msg && <p role="status">{msg}</p>}
     </section>

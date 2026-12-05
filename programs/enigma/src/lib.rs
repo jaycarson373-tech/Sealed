@@ -19,6 +19,11 @@ use state::*;
 pinocchio::entrypoint!(process_instruction);
 const VERSION: u8 = 1;
 const CREATION_BUDGET: u64 = 20_000_000;
+// A window that has not launched this long after its close can be refunded instead.
+const REFUND_DELAY: i64 = 86_400;
+const OPEN: u8 = 1;
+const LAUNCHED: u8 = 2;
+const REFUNDING: u8 = 3;
 const OFFERING_SPACE: usize = 560;
 const POSITION_SPACE: usize = 105;
 const CONFIG_SPACE: usize = 136;
@@ -227,6 +232,9 @@ pub fn process_instruction(id: &Address, a: &mut [AccountView], data: &[u8]) -> 
     } else if disc == IX_CLAIM {
         require(args.is_empty())?;
         claim(id, a)
+    } else if disc == IX_REFUND {
+        require(args.is_empty())?;
+        refund(id, a)
     } else {
         Err(ProgramError::InvalidInstructionData)
     }
@@ -392,7 +400,7 @@ fn commit(id: &Address, a: &mut [AccountView], args: &[u8]) -> ProgramResult {
     let amount = u64::from_le_bytes(args.try_into().map_err(|_| INVALID)?);
     require(amount > 0)?;
     let mut o = offering(&a[1], id)?;
-    require(o.status == 1 && Clock::get()?.unix_timestamp < o.closes_at)?;
+    require(o.status == OPEN && Clock::get()?.unix_timestamp < o.closes_at)?;
     vault(&a[3], &a[1], o.vault_bump, id)?;
     let b = pda(
         &a[2],
@@ -466,7 +474,7 @@ fn launch(id: &Address, a: &mut [AccountView]) -> ProgramResult {
     system_wallet(&a[0])?;
     system_wallet(&a[1])?;
     let mut o = offering(&a[2], id)?;
-    require(o.status == 1 && o.raised > 0 && Clock::get()?.unix_timestamp >= o.closes_at)?;
+    require(o.status == OPEN && o.raised > 0 && Clock::get()?.unix_timestamp >= o.closes_at)?;
     vault(&a[3], &a[2], o.vault_bump, id)?;
     let _c = config(&a[13], id)?;
     key(&a[7], &SOL)?;
@@ -592,7 +600,7 @@ fn launch(id: &Address, a: &mut [AccountView]) -> ProgramResult {
         }
         .invoke_signed(&[Signer::from(seeds.as_slice())])?;
     }
-    o.status = 2;
+    o.status = LAUNCHED;
     o.mint = a[1].address().to_bytes();
     o.received = received;
     o.leftover = o.raised.saturating_sub(debit);
@@ -612,7 +620,7 @@ fn claim(id: &Address, a: &mut [AccountView]) -> ProgramResult {
     key(&a[13], &ATA)?;
     key(&a[14], &SYSTEM)?;
     let o = offering(&a[2], id)?;
-    require(o.status == 2 && o.total_weight > 0)?;
+    require(o.status == LAUNCHED && o.total_weight > 0)?;
     vault(&a[4], &a[2], o.vault_bump, id)?;
     key(&a[5], &Address::new_from_array(o.mint))?;
     pda(
@@ -674,4 +682,80 @@ fn claim(id: &Address, a: &mut [AccountView]) -> ProgramResult {
     a[3].close()?;
     a[1].set_lamports(dest);
     Ok(())
+}
+
+// Failed-launch exit. Permissionless once a window is REFUND_DELAY past its close and was
+// never launched. The first call locks the offering into refunding (launch and commit both
+// require OPEN) and returns the creation budget to the creator. With a position, it returns
+// that backer's full deposit and the position rent to the recorded backer only.
+fn refund(id: &Address, a: &mut [AccountView]) -> ProgramResult {
+    require(a.len() == 5 || a.len() == 7)?;
+    signer(&a[0])?;
+    key(&a[4], &SYSTEM)?;
+    let mut o = offering(&a[1], id)?;
+    let unlocks = o
+        .closes_at
+        .checked_add(REFUND_DELAY)
+        .ok_or(ProgramError::ArithmeticOverflow)?;
+    require(
+        (o.status == OPEN || o.status == REFUNDING) && Clock::get()?.unix_timestamp >= unlocks,
+    )?;
+    vault(&a[2], &a[1], o.vault_bump, id)?;
+    key(&a[3], &Address::new_from_array(o.creator))?;
+    writable(&a[3])?;
+    let bs = [o.vault_bump];
+    let seeds = [
+        Seed::from(b"vault"),
+        Seed::from(a[1].address().as_ref()),
+        Seed::from(bs.as_slice()),
+    ];
+    let first = o.status == OPEN;
+    if first {
+        o.status = REFUNDING;
+        Transfer {
+            from: &a[2],
+            to: &a[3],
+            lamports: o.deposit,
+        }
+        .invoke_signed(&[Signer::from(seeds.as_slice())])?;
+    }
+    if a.len() == 7 {
+        writable(&a[5])?;
+        writable(&a[6])?;
+        pda(
+            &a[6],
+            &[
+                b"position",
+                a[1].address().as_ref(),
+                a[5].address().as_ref(),
+            ],
+            id,
+        )?;
+        let p: Position = read(&a[6], id, &DISC_POSITION)?;
+        require(
+            p.version == VERSION
+                && p.offering == a[1].address().to_bytes()
+                && p.backer == a[5].address().to_bytes()
+                && p.committed > 0,
+        )?;
+        Transfer {
+            from: &a[2],
+            to: &a[5],
+            lamports: p.committed,
+        }
+        .invoke_signed(&[Signer::from(seeds.as_slice())])?;
+        o.raised = sub(o.raised, p.committed)?;
+        o.backers = o
+            .backers
+            .checked_sub(1)
+            .ok_or(ProgramError::ArithmeticOverflow)?;
+        let rent = a[6].lamports();
+        let dest = add(a[5].lamports(), rent)?;
+        a[6].set_lamports(0);
+        a[6].close()?;
+        a[5].set_lamports(dest);
+    } else {
+        require(first)?;
+    }
+    write(&mut a[1], &DISC_OFFERING, &o)
 }

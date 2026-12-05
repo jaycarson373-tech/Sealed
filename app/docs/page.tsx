@@ -13,7 +13,7 @@ const items = [
   ["custody", "Custody & finality"],
 ];
 export default function Docs() {
-  const deployed = String(deployment.status) === "deployed-reviewed";
+  const deployed = String(deployment.status) === "deployed";
   return (
     <>
       <header className="site-header">
@@ -220,11 +220,13 @@ returned change = floor(unspent change × position weight / total weight)`}</pre
             </p>
             <p>
               <strong>
-                Deposits are final and non-refundable under this protocol.
+                Deposits cannot be withdrawn while a window is open.
               </strong>{" "}
-              There is no user withdrawal or cancellation path after committing.
-              Do not deposit money you may need back before launch. An unspent
-              sliver is change, not a general refund.
+              There is no cancellation path after committing. If the pooled
+              launch has not completed 24 hours after the window closes, the
+              program&apos;s refund instruction returns every deposit in full to
+              the wallet that made it; any wallet can submit it. Once refunds
+              start, the window can no longer launch.
             </p>
             <p>
               SOL and purchased tokens sit in program-controlled,

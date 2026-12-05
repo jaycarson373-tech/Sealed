@@ -17,7 +17,7 @@ import {
 } from "../lib/release-flow.mjs";
 const wallet = "11111111111111111111111111111111";
 const code = new Uint8Array(
-  readFileSync(new URL("../releases/v1/enigma.so", import.meta.url)),
+  readFileSync(new URL("../releases/v2/enigma.so", import.meta.url)),
 );
 const key = (s) => getBase58Encoder().encode(s);
 test("one wallet derives reproducible deployment addresses without a second secret", async () => {

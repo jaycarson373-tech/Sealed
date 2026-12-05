@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 async function context(wallet: string) {
   const code = new Uint8Array(
-    await readFile(process.cwd() + "/releases/v1/enigma.so"),
+    await readFile(process.cwd() + "/releases/v2/enigma.so"),
   );
   await assertArtifact(code);
   if (

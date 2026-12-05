@@ -12,4 +12,4 @@ RUN mkdir -p /data && chown node:node /data
 COPY --chmod=755 deploy/airdrop-entrypoint.sh /usr/local/bin/enigma-airdrop-entrypoint
 ENV ENIGMA_AIRDROP_DATA_DIR=/data
 ENTRYPOINT ["enigma-airdrop-entrypoint"]
-CMD ["sh", "-c", "if [ \"$ENIGMA_AIRDROP_ENABLED\" != true ]; then echo \"Delivery disabled; add the reviewed settings before activation.\"; exec sleep infinity; fi; exec node scripts/start-airdrop.mjs"]
+CMD ["node", "scripts/worker.mjs"]

@@ -37,7 +37,7 @@ async function read(method, params = []) {
   return b.result;
 }
 const code = new Uint8Array(
-  readFileSync(new URL("../releases/v1/enigma.so", import.meta.url)),
+  readFileSync(new URL("../releases/v2/enigma.so", import.meta.url)),
 );
 await assertArtifact(code);
 if (
@@ -45,14 +45,7 @@ if (
   "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
 )
   throw Error("Wrong Solana cluster.");
-const pinned = {
-  "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P":
-    "7a19affaa2c6187e04a5fe0ea298cee81fa5eb8c24cfcc30d85f615e89f7b02d",
-  pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ:
-    "4f2955d0f6b40cc9ff7daa18ccad7d19119ba1249759f4e7e3bb691beee6b35e",
-  MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e:
-    "a87fa9f866272514e6acb852b668c4a08aeb173d56c883039991d114d1199bdb",
-};
+const pinned = JSON.parse(readFileSync(new URL("../fixtures/upstream/pins.json", import.meta.url), "utf8"));
 const upstream = [];
 for (const [program, expected] of Object.entries(pinned)) {
   const a = (
@@ -129,7 +122,7 @@ for (const [program, expected] of Object.entries(pinned)) {
   const hash = await codeHash(Buffer.concat(chunks));
   if (hash !== expected)
     throw Error(
-      "An upstream program changed. Re-pin and rerun isolated execution before funding.",
+      "An upstream program changed. Run npm run upstream:refresh, then npm run test:fork, before deploying.",
     );
   upstream.push({
     program,

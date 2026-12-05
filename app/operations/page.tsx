@@ -1,10 +1,12 @@
 import { deployment } from "@/lib/enigma-deployment.mjs";
-import { PROGRAM, PROGRAM_DATA, CODE_HASH } from "@/lib/constants.mjs";
+import { PROGRAM, CODE_HASH } from "@/lib/constants.mjs";
+import { programDataAddress } from "@/lib/deployment.mjs";
 import {releaseReadiness} from "@/lib/release-readiness.mjs";
 import XLink from "@/components/x-link";
 import { xProfileUrl } from "@/lib/site-links.mjs";
-export default function Operations() {
-  const deployed = String(deployment.status) === "deployed-reviewed";
+export default async function Operations() {
+  const PROGRAM_DATA = await programDataAddress();
+  const deployed = String(deployment.status) === "deployed";
   return (
     <>
       <header className="site-header">
@@ -48,7 +50,7 @@ export default function Operations() {
               deposits or claims.
             </p>
           </section>
-          <section id="funding"><h2>Prepared for funding review</h2><p>Current mainnet rent check: {releaseReadiness.checkedAt}. The compiled artifact, pinned Pump dependencies, independent launch-and-claim tests and deployment-restart tests passed. {deployed ? "Program deployment is finalized. A funded launch-and-delivery acceptance remains outstanding." : "Public deployment and a funded acceptance launch remain unperformed."}</p><dl><div><dt>Conservative available balance</dt><dd>{(Number(releaseReadiness.conservativeBalance)/1e9).toFixed(9)} SOL</dd></div><div><dt>Retained account deposits</dt><dd>{(Number(releaseReadiness.retained)/1e9).toFixed(9)} SOL</dd></div><div><dt>Temporary upload buffer</dt><dd>{(Number(releaseReadiness.temporaryBuffer)/1e9).toFixed(9)} SOL</dd></div></dl><p>The estimate includes a 0.02 SOL network allowance. Account deposits are not trading purchases. Recovery depends on retained authority and account shutdown; 0.002174240 SOL has no recovery instruction in this release. Network fees are spent.</p><p>The program identity derives from the selected dev wallet and reviewed artifact. The deployment console requests wallet signatures, never a private-key upload. The runner derives its program address, resumes the original upload, verifies deployed bytecode and initializes a fresh account table. A capped public test follows deployment before enabling public deposits.</p></section>
+          <section id="funding"><h2>Prepared for funding review</h2><p>Current mainnet rent check: {releaseReadiness.checkedAt}. The compiled artifact, pinned Pump dependencies, independent launch-and-claim tests and deployment-restart tests passed. {deployed ? "Program deployment is finalized. A funded launch-and-delivery acceptance remains outstanding." : "Public deployment and a funded acceptance launch remain unperformed."}</p><dl><div><dt>Conservative available balance</dt><dd>{(Number(releaseReadiness.conservativeBalance)/1e9).toFixed(9)} SOL</dd></div><div><dt>Retained account deposits</dt><dd>{(Number(releaseReadiness.retained)/1e9).toFixed(9)} SOL</dd></div><div><dt>Temporary upload buffer</dt><dd>{(Number(releaseReadiness.temporaryBuffer)/1e9).toFixed(9)} SOL</dd></div></dl><p>The estimate includes a 0.02 SOL network allowance. Account deposits are not trading purchases. Recovery depends on retained authority and account shutdown; {(Number(releaseReadiness.notReclaimableByCurrentCode)/1e9).toFixed(9)} SOL has no recovery instruction in this release. Network fees are spent.</p><p>The program identity derives from the deploy wallet and reviewed artifact. <code>npm run program:deploy</code> signs locally with that wallet, resumes an interrupted upload, verifies deployed bytecode and initializes a fresh account table. A capped public test follows deployment before enabling public deposits.</p></section>
           <section id="protocol">
             <h2>Independent program</h2>
             <p>
@@ -60,7 +62,7 @@ export default function Operations() {
             <p>
               {deployed ? "Deployed program address:" : "Intended program address (not deployed):"} <code>{PROGRAM}</code>
             </p>
-            {deployed && <p>Finalized deployment slot: <code>{deployment.slot}</code>. Upgrade authority: <code>{deployment.upgradeAuthority}</code>. <a href={`https://explorer.solana.com/address/${PROGRAM}`} target="_blank" rel="noopener noreferrer">View the deployed program</a>.</p>}
+            {deployed && <p>Deployment slot and upgrade authority are read from chain and shown in <a href="/api/health">the health check</a>. <a href={`https://explorer.solana.com/address/${PROGRAM}`} target="_blank" rel="noopener noreferrer">View the deployed program</a>.</p>}
             <p>
               Derived ProgramData: <code>{PROGRAM_DATA}</code>
             </p>

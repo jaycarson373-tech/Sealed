@@ -1,131 +1,94 @@
-# Owner deployment: Enigma v1
+# Owner deployment
 
-No wallet private key goes into this repository, `.env.local`, Vercel, or chat.
-Connect a Solana wallet in your browser; it signs the reviewed transactions.
-The same wallet pays for deployment and retains the ability to upgrade the program.
+Everything except keys, funding and the deploy itself is done in the repository.
+The steps below are the whole list, in order. `/api/health` on the website shows
+what is still missing at any point.
 
-## 1. Prepare the MacBook
+## 1. Deploy the program from your wallet
 
-Use Node 24. From your Enigma checkout, pull the reviewed changes, then run:
-
-```sh
-npm ci --ignore-scripts --min-release-age=7
-cp -n .env.example .env.local
-```
-
-If `.env.local` already exists, keep it instead of overwriting it. Set
-`SOLANA_RPC_URL` there to your mainnet provider's HTTPS RPC URL. Its API credential
-is a server credential, not a wallet private key. Configure `BLOB_READ_WRITE_TOKEN`
-from the linked Vercel Blob store for real image/metadata uploads. Neither value
-belongs in `NEXT_PUBLIC_*`. Keep `ENIGMA_WRITES_ENABLED=false`.
+On your own machine, Node 24, from a checkout of the `launch-ready` branch:
 
 ```sh
-npm run check:release
-npm run release:preflight -- --wallet YOUR_PUBLIC_SOLANA_ADDRESS
-npm run dev
+npm ci --ignore-scripts
+npm run program:deploy -- --keypair /path/to/deploy-wallet.json
 ```
 
-The first command runs application tests, the shipped program's real Pump
-create/buy/claim lifecycle in LiteSVM, loader deployment/restart, types, production
-build and dependency audit. The second performs current read-only mainnet checks
-and derives the actual wallet-specific program address. It never signs or sends.
-It does not need a Solana CLI installation. A source rebuild additionally needs the pinned SBF toolchain; see
-[build provenance](BUILD_PROVENANCE.md) before interpreting a local binary.
+The key file is either a Solana CLI keypair (`[12,34,...]`) or a base58 secret
+key exported from a wallet app, saved as plain text. It never leaves the machine.
+Without `--keypair` the command uses `SOLANA_KEYPAIR` or `~/.config/solana/id.json`.
+Set `SOLANA_RPC_URL` (in `.env.local` or the shell) to use a private RPC.
 
-For the browser deployment rehearsal, keep `npm run dev` running and use a second
-terminal:
+This first run is a dry run. It reads mainnet, checks the artifact hash and the
+pinned pump.fun programs, prints the program address derived from your wallet and
+the SOL needed, and simulates the next transaction. It sends nothing.
+
+Fund the wallet with the amount it prints (about 0.62 SOL on 2026-12-05; about
+0.59 SOL of that stays as rent in the program, config and lookup table), then run
+the same command with `--execute`:
 
 ```sh
-npm run test:wallet
+npm run program:deploy -- --keypair /path/to/deploy-wallet.json --execute
 ```
 
-This registers an ephemeral test wallet only inside the automated browser and
-executes loader transactions in LiteSVM. It checks malformed-preview rejection,
-interrupted submission and refresh/reconnect without another payment. It does
-not connect your real wallet or send anything to mainnet. The test defaults to installed Google Chrome with Chromium sandboxing enabled.
-A reviewed Chromium executable can instead be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium`.
+It uploads the program, verifies every deployed byte, initializes the config and
+creates the lookup table: about 145 transactions, signed locally and sent with a
+priority fee. If it stops, run the same command again; it resumes from
+`artifacts/program-release/`. Keep that folder. The wallet stays the upgrade authority, and later runs of the same
+command upgrade the same program address in place.
 
-## 2. Review and deploy with the connected wallet
+At the end it prints two lines:
 
-Open `http://localhost:3143/lab/deploy` on the MacBook. This operator page is
-intentionally unavailable on the hosted production site. Connect the same wallet
-whose public address you checked, and select **Check deployment inputs**.
+```
+NEXT_PUBLIC_ENIGMA_PROGRAM_ID=...
+NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE=...
+```
 
-The read-only quote, refreshed through Weiz RPC on 2026-11-04, was:
+## 2. Vercel (website)
 
-| Item | SOL |
-| --- | ---: |
-| Conservative available balance, including recycled buffer and fee allowance | 0.591037720 |
-| Retained account deposits | 0.571037720 |
-| Temporary upload buffer, drained during deployment | 0.563499000 |
-| Included maximum network-fee allowance | 0.020000000 |
+Paste into Project > Settings > Environment Variables (names in `.env.example`):
 
-Refresh the quote immediately before approval. The console validates the exact
-wallet, artifact and recomputed rent envelope before displaying approval. This is not a fixed deployment charge: buffer rent is
-credited before ProgramData funding and reused; it is not an extra simultaneous
-deposit. Actual fees are spent. Program/config deposits of 0.002174240 SOL
-have no recovery instruction in this release; other rent recovery requires retained
-authority and account shutdown. Closing the program retires its address.
-
-Review the funding wallet, derived program address, artifact hash and costs.
-Only then select the approval checkbox and **Deploy or resume reviewed release**.
-Expect approximately 136 small transactions; the 110,760-byte program upload
-accounts for most of them. Each stage simulates before requesting a wallet
-signature. The console initializes the config and a fresh lookup table after
-verifying the deployed bytecode, loader state, slot and authority.
-
-If interrupted, use the same browser profile, wallet and checkout, then recheck
-and resume. Keep browser storage: it contains the release journal and original
-signed transactions. An unknown outcome must be reconciled before another payment;
-do not clear storage to force a retry. Neither funding nor clicking the review
-checkbox authorizes the assistant to broadcast transactions for you.
-
-## 3. Verify deployment before a launch test
-
-Deployment completion is not a successful token launch. Preserve the wallet's
-transaction signatures and the console's verified program, ProgramData, config,
-lookup table, authority, slot and code hash. The intended program in the built-not-deployed manifest now derives from the
-selected dev wallet and exact artifact. It is still not proof of deployment.
-
-Review those actual onchain values before preparing a deployment manifest update.
-Keep customer-facing writes disabled. The reviewed program must be selected in
-a controlled acceptance instance before requesting its first create transaction;
-changing only `ENIGMA_WRITES_ENABLED` cannot activate the placeholder manifest.
-
-Use the current two-beneficiary, one-minute 1%-cap procedure in
-[MAINNET_ACCEPTANCE.md](MAINNET_ACCEPTANCE.md), with separately approved wallets
-and spending limits. Verify the atomic launch, both original beneficiaries' token
-and SOL receipts, closed positions, and reload/recovery without duplicate payment.
-Prepare the separately funded delivery worker using
-[AIRDROP_WORKER.md](AIRDROP_WORKER.md); it remains disabled until funded acceptance
-and the release review are complete.
-
-Customer actions open only after those funded checks pass. Enigma's deposits are
-final and there is no failed-launch refund instruction or unattended funded
-finalizer. These are current product limitations, not checks that a build can prove
-away. No independent security audit or public funded execution is claimed.
-
-## 4. Deferred setup checklist
-
-The owner deferred keys, owned wallet addresses, the final program address and X
-account setup on November 4. No placeholder was treated as a deployed program.
-The Railway service and volume are prepared as recorded in AIRDROP_WORKER.md.
-Its RPC and reviewed payer/caps/floor are configured; its signer remains unset and activation remains off.
-The website already has Blob storage and its sensitive mainnet RPC setting.
-No AI integration is required, so no OpenRouter credential is needed.
-
-| Supply or complete later | Where it belongs |
+| Name | Value |
 | --- | --- |
-| Deployment/funding wallet and retained upgrade authority, funded balance, exact approved deployment limit | Connect that wallet in the local release console. Refresh the quote before approval; do not upload its key. |
-| Creator, second acceptance buyer, and finalizer wallet selection; per-contribution and aggregate test limits | Local acceptance settings described in MAINNET_ACCEPTANCE.md. Finalization requires a wallet signature. |
-| Actual program/ProgramData/config/lookup-table identities, finalized slot, code hash and authority | Download from successful deployment, verify finalized receipts, then review the descriptor update. Program identity can be derived beforehand; finalized slot, deployed code and lookup-table evidence require actual deployment. |
-| Owner-selected dev/deployer as delivery payer and exactly one worker signer source | Railway worker-only `ENIGMA_AIRDROP_PAYER` plus `ENIGMA_AIRDROP_KEYPAIR_JSON` or a private mounted `ENIGMA_AIRDROP_KEYPAIR_PATH`. |
-| Daily/per-launch delivery debit limits and minimum remaining balance | Railway `ENIGMA_AIRDROP_DAILY_CAP_LAMPORTS=100000000`, `ENIGMA_AIRDROP_MIN_BALANCE_LAMPORTS=50000000`, and `ENIGMA_AIRDROP_LAUNCH_CAP_LAMPORTS=100000000`. |
-| Local metadata storage connection for the funded acceptance run | Owner-managed `BLOB_READ_WRITE_TOKEN` locally; the hosted website already has storage configured. |
-| Optional X profile confirmation/replacement | `ENIGMA_X_URL`; the existing default profile was left unchanged. |
+| `NEXT_PUBLIC_ENIGMA_PROGRAM_ID` | printed by step 1 |
+| `NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE` | printed by step 1 |
+| `SOLANA_RPC_URL` | private mainnet RPC URL |
+| `BLOB_READ_WRITE_TOKEN` | added by linking a Vercel Blob store |
+| `STEP_OPERATOR_PRIVATE_KEY` | base58 secret key of the STEP operator wallet |
+| `CRON_SECRET` | any long random string |
 
-A maintainer must also qualify an isolated self-hosted Linux CI runner for draft
-PR #2 before it is readied/merged; collaborator runner discovery returns 404.
-After integration, connect the reviewed worker source with one replica. Complete
-the funded deposit → signed finalization → two-beneficiary delivery acceptance
-and review its receipts before activating either website writes or the worker.
+Fund the operator wallet with at least 0.1 SOL. It files each window (paid back
+by the 0.03 SOL launch fee), sends the launch transaction and delivers tokens.
+It never holds deposits; those sit in the program's vault for each window.
+
+Redeploy the site after setting `NEXT_PUBLIC_*` values; they are built in.
+
+## 3. Railway (worker)
+
+The existing service builds `deploy/airdrop.Dockerfile`. Set (names in
+`deploy/worker.env.example`):
+
+| Name | Value |
+| --- | --- |
+| `STEP_SITE_URL` | the website URL |
+| `CRON_SECRET` | same value as on Vercel |
+
+It calls the site every 30 seconds to launch closed windows, deliver tokens,
+return refunds and run the fee bot. Leave `ENIGMA_AIRDROP_ENABLED` unset.
+
+## 4. Go live
+
+Open `https://<site>/api/health`. When every check passes except the live switch,
+set `ENIGMA_WRITES_ENABLED=true` on Vercel and redeploy. To pause, remove it.
+
+## What the program enforces
+
+- Deposits are accepted only while the window is open and launch only after it closes.
+- Each wallet's cumulative allocation is capped at the window's wallet cap (at most
+  1% of supply) across any number of deposits or instructions.
+- The coin is created and bought on pump.fun in one transaction; a second launch is rejected.
+- If a window has not launched 24 hours after it closes, any wallet can call `refund`:
+  each deposit and its position rent return to the depositor, the creation budget
+  returns to the creator, and the window can no longer launch.
+
+The previous deployment (`9BGu…F9HN`) is retired: its ProgramData is closed. Its
+one open offering (`7yCFkF…`) holds about 0.03 SOL that no instruction can release.

@@ -20,7 +20,7 @@ async function plan() {
     identity: await releaseIdentity(wallet),
     rent,
     code: readFileSync(
-      new URL("../releases/v1/enigma.so", import.meta.url),
+      new URL("../releases/v2/enigma.so", import.meta.url),
     ).toString("base64"),
     cost: spendPlan(rent),
     balance: "2000000000",

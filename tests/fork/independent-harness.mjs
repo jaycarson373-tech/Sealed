@@ -16,16 +16,17 @@ import { createProtocol, bytes64, keyBytes } from "../../lib/protocol.mjs";
 import { PUMP, PUMP_FEE, PUMP_GLOBAL, SYSTEM } from "../../lib/constants.mjs";
 import legacy from "../../lib/pump-legacy.cjs";
 import { lookupAddresses } from "../../lib/lookup-addresses.mjs";
-import { deployment } from "../../lib/enigma-deployment.mjs";
+import { deployment, ARTIFACT } from "../../lib/enigma-deployment.mjs";
 import { gunzipSync } from "node:zlib";
 const LOCAL_ID = deployment.program;
 const LOADER = "BPFLoaderUpgradeab1e11111111111111111111111";
 export const pub = (k) => k.publicKey.toBase58();
-const fixture = JSON.parse(
-  readFileSync(
-    new URL("../../fixtures/upstream/accounts.json", import.meta.url),
-  ),
-);
+// ENIGMA_UPSTREAM_DIR points at a fresh `scripts/refresh-upstream.mjs` snapshot instead of the pins.
+const UPSTREAM = process.env.ENIGMA_UPSTREAM_DIR
+  ? new URL(`file://${process.env.ENIGMA_UPSTREAM_DIR.replace(/\/?$/, "/")}`)
+  : new URL("../../fixtures/upstream/", import.meta.url);
+const fixture = JSON.parse(readFileSync(new URL("accounts.json", UPSTREAM)));
+const PINS = JSON.parse(readFileSync(new URL("pins.json", UPSTREAM)));
 export async function independentFork() {
   const svm = new LiteSVM(),
     bank = Keypair.generate(),
@@ -52,29 +53,19 @@ export async function independentFork() {
   ]) {
     const v = JSON.parse(
       gunzipSync(
-        readFileSync(
-          new URL(`../../fixtures/upstream/${id}.json.gz`, import.meta.url),
-        ),
+        readFileSync(new URL(`${id}.json.gz`, UPSTREAM)),
       ),
     );
     const code = bytes64(v.data[0]).slice(45);
     hashes[id] = createHash("sha256").update(code).digest("hex");
-    const expected = {
-      [PUMP]:
-        "7a19affaa2c6187e04a5fe0ea298cee81fa5eb8c24cfcc30d85f615e89f7b02d",
-      [PUMP_FEE]:
-        "4f2955d0f6b40cc9ff7daa18ccad7d19119ba1249759f4e7e3bb691beee6b35e",
-      MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e:
-        "a87fa9f866272514e6acb852b668c4a08aeb173d56c883039991d114d1199bdb",
-    };
-    if (hashes[id] !== expected[id]) throw Error("Upstream fixture changed");
+    if (hashes[id] !== PINS[id]) throw Error("Upstream fixture changed");
     svm.addProgram(address(id), code);
   }
   const code = readFileSync(
-    new URL("../../releases/v1/enigma.so", import.meta.url),
+    new URL("../../releases/v2/enigma.so", import.meta.url),
   );
   hashes[LOCAL_ID] = createHash("sha256").update(code).digest("hex");
-  if (hashes[LOCAL_ID] !== deployment.codeHash)
+  if (hashes[LOCAL_ID] !== ARTIFACT.codeHash)
     throw Error("Compiled Enigma does not match the reviewed manifest");
   svm.addProgram(address(LOCAL_ID), code);
   const dataKey = PublicKey.findProgramAddressSync(

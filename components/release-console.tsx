@@ -453,7 +453,7 @@ export default function ReleaseConsole() {
             </button>
           </section>
         )}
-        {result && <section><h2>Save the verified deployment descriptor</h2><p>The program is deployed and verified. This file keeps public acceptance off. Review it before replacing <code>lib/enigma-deployment.mjs</code>, then complete the separately capped launch-and-delivery test.</p><button className="button secondary" onClick={()=>{const value={status:"deployed-reviewed",program:result.program,programData:result.programData,slot:result.slot,codeHash:deployment.codeHash,codeBytes:deployment.codeBytes,lookupTable:result.lookupTable,policyVersion:1,maxWalletCapBps:100,upgradeAuthority:wallet,executionAccepted:false};const url=URL.createObjectURL(new Blob(["// Finalized deployment evidence. Funded acceptance remains off.\nexport const deployment = Object.freeze("+JSON.stringify(value,null,2)+");\n"],{type:"text/javascript"}));const a=document.createElement('a');a.href=url;a.download='enigma-deployment.reviewed.mjs';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>Download reviewed descriptor</button></section>}
+        {result && <section><h2>Configure the website</h2><p>The program is deployed and verified. Set these in Vercel, then redeploy:</p><pre>{`NEXT_PUBLIC_ENIGMA_PROGRAM_ID=${result.program}\nNEXT_PUBLIC_ENIGMA_LOOKUP_TABLE=${result.lookupTable}`}</pre></section>}
         {message && (
           <p className="protocol-notice" role="status">
             {message}

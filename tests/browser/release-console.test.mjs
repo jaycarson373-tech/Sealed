@@ -15,6 +15,8 @@ import {
   releaseIdentity,
   releaseStageInstructions,
   spendPlan,
+  RELEASE_BYTES,
+  WRITE_BYTES,
 } from "../../lib/release-flow.mjs";
 import { verifyReleaseWire } from "../../lib/release-wire.mjs";
 import { deployment } from "../../lib/enigma-deployment.mjs";
@@ -49,7 +51,7 @@ test(
       }
       syncSlots();
       const code = new Uint8Array(
-        readFileSync(new URL("../../releases/v1/enigma.so", import.meta.url)),
+        readFileSync(new URL("../../releases/v2/enigma.so", import.meta.url)),
       );
       const identity = await releaseIdentity(wallet);
       const rent = Object.fromEntries(
@@ -324,7 +326,9 @@ test(
             "Deployment, code hash, authority, initialization and address table verified",
         })
         .waitFor({ timeout: 120000 });
-      assert.equal(sends, 136);
+      // buffer create, one write per chunk, deploy, initialize, table create and two extends
+      const total = Math.ceil(RELEASE_BYTES / WRITE_BYTES) + 5;
+      assert.equal(sends, total);
       assert.equal(signatures, sends);
       const balance = svm.getBalance(address(wallet));
       await page.reload();
@@ -338,7 +342,7 @@ test(
         .waitFor();
       assert.equal(
         sends,
-        136,
+        total,
         "Reload/resume does not request any duplicate payment",
       );
       assert.equal(svm.getBalance(address(wallet)), balance);
@@ -346,7 +350,7 @@ test(
         (key) => JSON.parse(localStorage.getItem(key)),
         "enigma:deployment:" + deployment.codeHash + ":" + wallet,
       );
-      assert.equal(journal.receipts.length, 136);
+      assert.equal(journal.receipts.length, total);
       assert.equal(journal.pending, undefined);
       assert.equal(journal.evidence.publicExecutionAccepted, false);
       t.diagnostic(

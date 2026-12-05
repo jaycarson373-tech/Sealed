@@ -20,11 +20,11 @@ if(!run){
     const rows=await rpc('getProgramAccounts',[PROGRAM,{encoding:'base64',commitment:'finalized',filters:[{dataSize:560},{memcmp:{offset:0,bytes:getBase58Decoder().decode(await discriminator('account:Offering'))}}]}]);
     const rent=BigInt(await rpc('getMinimumBalanceForRentExemption',[170,{commitment:'finalized'}]));
     for(const row of rows){const book=await decodeOffering(row.account,row.pubkey);if(book.status!=='launched')continue;const q=await outstandingDeliveries(rpc,book);result.pending.push({offering:book.address,mint:book.mint,recipients:q.length,estimatedAtaRentLamports:String(rent*BigInt(q.length)),note:'Network fees are additional. Actual simulation and explicit service caps are required.'});}
-  }else result.next='Deploy and verify the reviewed program. Complete funded acceptance before enabling the delivery service.';
+  }else result.next='Deploy the program (npm run program:deploy) and set NEXT_PUBLIC_ENIGMA_PROGRAM_ID and NEXT_PUBLIC_ENIGMA_LOOKUP_TABLE.';
   console.log(JSON.stringify(result,null,2));process.exit(0);
 }
 if(process.env.ENIGMA_AIRDROP_ENABLED!=='true'||process.env.ENIGMA_AIRDROP_LOCKED!=='1')throw Error('Delivery is disabled. Use npm run airdrop:worker with explicit reviewed service settings.');
-if(release.executionAccepted!==true||!release.upgradeAuthority||!state.verified||state.stale||!state.writesEnabled)throw Error('Reviewed deployed code and funded acceptance are required. No transaction sent.');
+if(release.status!=='deployed'||!state.verified||state.stale||!state.writesEnabled)throw Error('The deployed program must verify against this release and the site must be live. No transaction sent.');
 const limits=distributionLimits(process.env.ENIGMA_AIRDROP_DAILY_CAP_LAMPORTS,process.env.ENIGMA_AIRDROP_LAUNCH_CAP_LAMPORTS,process.env.ENIGMA_AIRDROP_MAX_FEE_LAMPORTS||'10000',process.env.ENIGMA_AIRDROP_MIN_BALANCE_LAMPORTS);
 const keyPath=process.env.ENIGMA_AIRDROP_KEYPAIR_PATH;
 const secretJson=process.env.ENIGMA_AIRDROP_KEYPAIR_JSON;

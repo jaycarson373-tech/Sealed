@@ -1,5 +1,9 @@
 # Deploy the original Enigma
 
+> Superseded on 2026-12-05 for deployment: use [OWNER_DEPLOYMENT.md](OWNER_DEPLOYMENT.md)
+> (`npm run program:deploy`, artifact `releases/v2/enigma.so`, identity from env,
+> `ENIGMA_WRITES_ENABLED` as the live switch). Kept as history.
+
 This is Enigma 1: SOL pools and Pump.fun. The separate Enigma 2 / Block repo is
 not part of this deployment. The saved `enigma-1` checkpoint remains unchanged.
 
